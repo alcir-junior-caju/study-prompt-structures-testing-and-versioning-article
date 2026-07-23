@@ -6,8 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This repo is example/support material for the article "Estrutura, Versionamento e Testes para Prompts": a structure for managing and versioning LLM prompts (`prompts/`), plus a Vitest suite that statically validates it — no LLM calls, no application code. `prompts/` (data) and `tests/prompts.test.ts` (validation) are the whole deliverable.
 
-The `repo/` directory at the project root is a **separate, unrelated Python project** (MBA prompt-engineering coursework). It is gitignored and out of scope for building/running anything here — don't write to it. It's still worth reading as a reference: `prompts/`'s shape (registry + versioned `prompt.yaml`/`prompt.tests.yaml`/`README.md`) was deliberately modeled on `repo/gerenciamento-e-versionamento-de-prompts/prompts/`, and `repo/tests/test_prompts.py` is the Python equivalent of `tests/prompts.test.ts` — check it if you need to see the original convention this one adapted (and deliberately diverged from — see below).
-
 ## Commands
 
 Package manager is Yarn 4 (Berry), pinned via the `packageManager` field in `package.json` and resolved through Corepack — don't run `npm install` here, it'll create a conflicting lockfile.
@@ -46,11 +44,11 @@ A new prompt version is a new `v<semver>/` folder — never edit a shipped versi
 
 ### Placeholder syntax: `{{name}}`, not single-brace
 
-Templates use Mustache-style `{{name}}` placeholders — deliberately *not* the single-brace `str.format()` style `repo/gerenciamento-e-versionamento-de-prompts` uses. Reason: prompts whose output is JSON (e.g. `agent-triagem-bugs-frontend`) embed a literal JSON schema directly in the template body. Under single-brace substitution every literal `{`/`}` in that JSON has to be escaped as `{{`/`}}` to avoid breaking rendering — easy to get wrong, and it makes the schema in the YAML diverge from what you'd actually paste from a spec. With `{{name}}` as the delimiter, a bare `{` or `}` is always inert literal text, so JSON schemas go into `template:` unmodified. Keep this convention for new prompts; don't reintroduce single-brace substitution.
+Templates use Mustache-style `{{name}}` placeholders — deliberately *not* a single-brace `str.format()` style. Reason: prompts whose output is JSON (e.g. `agent-triagem-bugs-frontend`) embed a literal JSON schema directly in the template body. Under single-brace substitution every literal `{`/`}` in that JSON has to be escaped as `{{`/`}}` to avoid breaking rendering — easy to get wrong, and it makes the schema in the YAML diverge from what you'd actually paste from a spec. With `{{name}}` as the delimiter, a bare `{` or `}` is always inert literal text, so JSON schemas go into `template:` unmodified. Keep this convention for new prompts; don't reintroduce single-brace substitution.
 
 ### `tests/prompts.test.ts` — the renderer lives in the test file, not in a library
 
-There is no `src/` in this repo. The template tokenizer/renderer (`parseTemplate`/`renderTemplate`, implementing the `{{name}}` semantics above) is defined directly inside `tests/prompts.test.ts`, the same way `repo/tests/test_prompts.py` implements its own rendering inline rather than importing a shared library. For every agent declared in `registry.yaml` it checks, in order:
+There is no `src/` in this repo. The template tokenizer/renderer (`parseTemplate`/`renderTemplate`, implementing the `{{name}}` semantics above) is defined directly inside `tests/prompts.test.ts` rather than imported from a shared library. For every agent declared in `registry.yaml` it checks, in order:
 1. `prompt.yaml` has the required fields (`id`, `version`, `input_variables`, non-empty `template`).
 2. The template's `{{name}}` tags are syntactically valid — a malformed tag (e.g. a stray space breaking the identifier) fails this check.
 3. `input_variables` matches the set of names actually used in the template exactly (no undeclared, no unused).

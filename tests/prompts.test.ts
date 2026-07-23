@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 /**
- * Static validation for prompts/: same checks as repo/tests/test_prompts.py
- * (registry integrity, YAML syntax, variable/template consistency, rendered
- * output containing expect_contains). Placeholders are {{name}} (Mustache-style),
- * not Python's single-brace str.format() — chosen so prompts that embed literal
+ * Static validation for prompts/: registry integrity, YAML syntax,
+ * variable/template consistency, and rendered output containing
+ * expect_contains. Placeholders are {{name}} (Mustache-style), not a
+ * single-brace str.format() style — chosen so prompts that embed literal
  * JSON, like agent-triagem-bugs-frontend's output schema, never need brace
  * escaping: a bare { or } is always literal text here.
  */
