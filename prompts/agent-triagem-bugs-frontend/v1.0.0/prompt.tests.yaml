@@ -1,0 +1,48 @@
+cases:
+  - name: severidade_critica_checkout
+    inputs:
+      nome_analista: "Rafael Nogueira"
+      modulo_sistema: "Checkout"
+      tela_componente: "Modal de Pagamento (PaymentModal.tsx)"
+      log_erro: "TypeError: Cannot read properties of undefined (reading 'cardBrand') at PaymentModal.tsx:142"
+      nivel_severidade: "Crítica"
+      sistema_operacional: "Windows 11 - Chrome 126"
+    expect_contains:
+      - "- Nome do Analista: Rafael Nogueira"
+      - "- Módulo do Sistema: Checkout"
+      - "- Tela/Componente Afetado: Modal de Pagamento (PaymentModal.tsx)"
+      - "- Nível de Severidade: Crítica"
+      - "- Sistema Operacional do Usuário: Windows 11 - Chrome 126"
+      - "retorne EXCLUSIVAMENTE um objeto JSON válido"
+      - '"necessita_revisao_design": "Boolean"'
+
+  - name: severidade_media_mobile
+    inputs:
+      nome_analista: "Bianca Torres"
+      modulo_sistema: "Meu Perfil"
+      tela_componente: "Componente de Upload de Avatar (AvatarUploader)"
+      log_erro: "Botão de salvar permanece desabilitado mesmo após selecionar uma imagem válida"
+      nivel_severidade: "Média"
+      sistema_operacional: "Android 14 - App WebView"
+    expect_contains:
+      - "- Nome do Analista: Bianca Torres"
+      - "- Tela/Componente Afetado: Componente de Upload de Avatar (AvatarUploader)"
+      - "- Nível de Severidade: Média"
+      - "- Sistema Operacional do Usuário: Android 14 - App WebView"
+      - '"plano_de_acao": ['
+      - "verificar as especificações do componente no design system"
+
+  - name: severidade_baixa_desktop
+    inputs:
+      nome_analista: "Diego Almeida"
+      modulo_sistema: "Dashboard Financeiro"
+      tela_componente: "Gráfico de Faturamento Mensal (RevenueChart)"
+      log_erro: "Tooltip do gráfico exibe valores sobrepostos em telas acima de 1920px"
+      nivel_severidade: "Baixa"
+      sistema_operacional: "macOS Sonoma - Safari 17"
+    expect_contains:
+      - "- Nome do Analista: Diego Almeida"
+      - "- Módulo do Sistema: Dashboard Financeiro"
+      - "- Log de Erro/Comportamento Inesperado: Tooltip do gráfico exibe valores sobrepostos em telas acima de 1920px"
+      - "- Nível de Severidade: Baixa"
+      - '"chamado": {'

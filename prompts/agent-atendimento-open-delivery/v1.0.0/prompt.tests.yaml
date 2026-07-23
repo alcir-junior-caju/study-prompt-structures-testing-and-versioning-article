@@ -1,0 +1,46 @@
+cases:
+  - name: status_dispatching
+    inputs:
+      nome_cliente: "Mariana Silva"
+      nome_restaurante: "Sabor Caseiro"
+      id_pedido: "PD-48213"
+      status_open_delivery: "dispatching"
+      itens_pedido: "1x Marmita Fit de Frango, 1x Suco Natural de Laranja"
+      protocolo_atendimento: "AT-2026-00931"
+    expect_contains:
+      - "- Nome do Cliente: Mariana Silva"
+      - "- Restaurante: Sabor Caseiro"
+      - "- ID do Pedido: PD-48213"
+      - "- Status atual no Open Delivery: dispatching"
+      - "- Protocolo de Atendimento: AT-2026-00931"
+      - 'se o status for "dispatching", informe que o entregador já está a caminho'
+
+  - name: status_confirmed
+    inputs:
+      nome_cliente: "Carlos Eduardo Santos"
+      nome_restaurante: "Pizzaria Bella Napoli"
+      id_pedido: "PD-77190"
+      status_open_delivery: "confirmed"
+      itens_pedido: "2x Pizza Margherita G, 1x Refrigerante 2L"
+      protocolo_atendimento: "AT-2026-01055"
+    expect_contains:
+      - "- Nome do Cliente: Carlos Eduardo Santos"
+      - "- ID do Pedido: PD-77190"
+      - "- Status atual no Open Delivery: confirmed"
+      - "- Itens do Pedido: 2x Pizza Margherita G, 1x Refrigerante 2L"
+      - "Cumprimente o cliente pelo nome."
+
+  - name: status_cancelled
+    inputs:
+      nome_cliente: "Fernanda Oliveira"
+      nome_restaurante: "Temaki House"
+      id_pedido: "PD-30456"
+      status_open_delivery: "cancelled"
+      itens_pedido: "1x Combo Temaki Salmão (20 unid.)"
+      protocolo_atendimento: "AT-2026-01198"
+    expect_contains:
+      - "- Nome do Cliente: Fernanda Oliveira"
+      - "- ID do Pedido: PD-30456"
+      - "- Status atual no Open Delivery: cancelled"
+      - "- Protocolo de Atendimento: AT-2026-01198"
+      - "use formatação em negrito para destacar informações importantes como o ID e o Protocolo"

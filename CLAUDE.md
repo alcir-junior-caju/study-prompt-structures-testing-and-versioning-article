@@ -4,49 +4,61 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`study-prompt` is a standalone Node.js/TypeScript library: structured, visual terminal logging (colored/symboled output in a TTY, NDJSON when piped). It's example/support material for the article "Estrutura, Versionamento e Testes para Prompts" — the logging library itself is the deliverable, not an application built on top of it.
+This repo is example/support material for the article "Estrutura, Versionamento e Testes para Prompts": a structure for managing and versioning LLM prompts (`prompts/`), plus a Vitest suite that statically validates it — no LLM calls, no application code. `prompts/` (data) and `tests/prompts.test.ts` (validation) are the whole deliverable.
 
-The `repo/` directory at the project root is a **separate, unrelated Python project** (MBA prompt-engineering coursework). It is gitignored and out of scope for this project — don't read from or write to it.
+The `repo/` directory at the project root is a **separate, unrelated Python project** (MBA prompt-engineering coursework). It is gitignored and out of scope for building/running anything here — don't write to it. It's still worth reading as a reference: `prompts/`'s shape (registry + versioned `prompt.yaml`/`prompt.tests.yaml`/`README.md`) was deliberately modeled on `repo/gerenciamento-e-versionamento-de-prompts/prompts/`, and `repo/tests/test_prompts.py` is the Python equivalent of `tests/prompts.test.ts` — check it if you need to see the original convention this one adapted (and deliberately diverged from — see below).
 
 ## Commands
 
-```bash
-npm install                 # install deps
-npm run build                # bundle src/ -> dist/ (ESM + CJS + .d.ts) via tsup
-npm run dev                   # run examples/basic.ts directly with tsx (no build needed)
-
-npm test                      # run the full Vitest suite once
-npm run test:watch            # Vitest watch mode
-npm run test:coverage         # Vitest + v8 coverage report
-npx vitest run tests/logger.test.ts         # run a single test file
-npx vitest run -t "merges bound context"    # run tests matching a name pattern
-
-npm run typecheck             # tsc --noEmit
-npm run lint                  # biome check .
-npm run lint:fix              # biome check --write .
-npm run format                # biome format --write .
-```
-
-To see the colored "pretty" renderer outside a real terminal (e.g. output piped through another command, or this Bash tool), force it explicitly — auto-detection falls back to JSON whenever `stdout` isn't a TTY:
+Package manager is Yarn 4 (Berry), pinned via the `packageManager` field in `package.json` and resolved through Corepack — don't run `npm install` here, it'll create a conflicting lockfile.
 
 ```bash
-FORCE_COLOR=1 LOG_FORMAT=pretty npm run dev
+yarn install                 # install deps (fetches the pinned Yarn 4.x itself via Corepack on first run)
+
+yarn test                     # validate prompts/ once (registry, YAML syntax, templates, test cases)
+yarn test:watch                # Vitest watch mode
+yarn test:coverage             # Vitest + v8 coverage report
+yarn vitest run tests/prompts.test.ts -t "agent-code-reviewer"   # run one agent's checks by name
+
+yarn typecheck                 # tsc --noEmit
+yarn lint                      # biome check .
+yarn lint:fix                  # biome check --write .
+yarn format                    # biome format --write .
 ```
+
+`.yarnrc.yml` sets `nodeLinker: node-modules` (not Yarn's default Plug'n'Play) so `node_modules/` stays a normal directory — chosen deliberately to keep Vitest/Biome/tsc behaving exactly as before, with no PnP-specific editor SDK setup required.
 
 ## Architecture
 
-All logging funnels through one private method, `Logger#write` in `src/logger.ts`: it builds a `LogRecord`, picks the sink (`stdout` vs `stderr`) and the formatter (`pretty` vs `json`) purely by looking up `src/levels.ts`'s `LEVELS` table, then writes one line. Everything else exists to feed that method correctly:
+### `prompts/` — the content being validated
 
-- **`src/levels.ts`** is the single source of truth for the six levels (`trace`..`fatal`): sort weight, label, symbol, color function, and which stream (`stdout`/`stderr`) each level routes to. Both formatters and `Logger.isLevelEnabled` read from this table; level behavior is never defined anywhere else.
-- **Format resolution is eager, not lazy.** `LoggerOptions.format` accepts `'pretty' | 'json' | 'auto'`, but `resolveFormat()` in `logger.ts` collapses it to a concrete `'pretty' | 'json'` once, at construction time, checking in order: the explicit option, then the `LOG_FORMAT` env var, then `process.stdout.isTTY`. The resolved value is what's stored in the private `#format` field — never the literal `'auto'`. Keep that invariant if you touch this function; letting `'auto'` pass through unresolved silently breaks the TTY/JSON auto-switch (this was a real bug caught while first building the library).
-- **`Logger.child(bindings, overrides)`** returns a brand-new `Logger`; it never mutates the parent. It merges `bindings` into `base` (so they appear on every subsequent record) and, only if `bindings.name`/`overrides.name` is set, appends `:name` to the parent's namespace. A child created without a `name` inherits the parent's namespace untouched.
-- **Error handling has two intentional layers.** `src/utils/serialize-error.ts#serializeError` runs when a log call receives an `Error` (as the whole `meta` argument, or nested inside it), walking the `cause` chain with a `WeakSet` to stop cycles. `src/utils/safe-stringify.ts#safeStringify` is a second, independent guard at the final JSON-encoding boundary (circular refs, `BigInt`, and any stray `Error` that wasn't already caught upstream). Don't remove either on the assumption the other makes it redundant.
-- **`WritableSink`** (`{ write(chunk: string): void }`, in `src/types.ts`) is the only interface `Logger` writes through — real `process.stdout`/`process.stderr` are just the default implementation, injected via the `stdout`/`stderr` constructor options. Tests never capture real stdio; they inject an in-memory sink (see the `collector()` helper in `tests/logger.test.ts`).
-- **`src/formatters/pretty.ts`** and **`src/formatters/json.ts`** are pure functions (`LogRecord -> string`) with no side effects — they don't touch streams and only read `LEVELS[record.level]` for display info.
+```
+prompts/
+├── registry.yaml                    # index: agent id -> description, current_version, path, model
+└── <agent-id>/
+    ├── README.md                    # usage, input variables (required/optional), where it's used, output format, changelog
+    └── v<semver>/
+        ├── prompt.yaml               # _type, id, version, input_variables[], template
+        └── prompt.tests.yaml         # cases: [{ name, inputs, expect_contains }]
+```
 
-## TypeScript/build gotchas
+A new prompt version is a new `v<semver>/` folder — never edit a shipped version's `prompt.yaml` in place — plus bumping `current_version`/`path` for that agent in `registry.yaml`. Every agent needs a `prompt.yaml`, a `prompt.tests.yaml` with at least one case, and a `README.md`, or `tests/prompts.test.ts` fails on that agent.
 
-- `tsconfig.json` sets `exactOptionalPropertyTypes: true`. An optional field (`foo?: string`) may be *omitted* from an object literal but may not be explicitly set to `undefined`. When building options objects conditionally (see `child()` in `logger.ts`, or `serializeError`), use `...(value !== undefined ? { key: value } : {})` rather than `{ key: value }` where `value` might be `undefined` — the latter fails to typecheck.
-- `typescript` is deliberately pinned to `^5.9.3`, not the newer major (npm's `latest` tag resolves to TypeScript 7 as of this writing). TS 7 crashes tsup's `.d.ts` bundling step (`rollup-plugin-dts` throws on TS7's compiler API shape). Don't bump past the 5.x line without confirming that's fixed upstream.
-- `tsc` (via `npm run typecheck`) is type-checking only (`noEmit: true`); the actual build (`npm run build`) goes through `tsup`/esbuild, which also produces the bundled `.d.ts`. There's no scenario where `tsc` needs to produce output.
-- `dist/` is gitignored and fully generated by `npm run build` — never hand-edit it.
+### Placeholder syntax: `{{name}}`, not single-brace
+
+Templates use Mustache-style `{{name}}` placeholders — deliberately *not* the single-brace `str.format()` style `repo/gerenciamento-e-versionamento-de-prompts` uses. Reason: prompts whose output is JSON (e.g. `agent-triagem-bugs-frontend`) embed a literal JSON schema directly in the template body. Under single-brace substitution every literal `{`/`}` in that JSON has to be escaped as `{{`/`}}` to avoid breaking rendering — easy to get wrong, and it makes the schema in the YAML diverge from what you'd actually paste from a spec. With `{{name}}` as the delimiter, a bare `{` or `}` is always inert literal text, so JSON schemas go into `template:` unmodified. Keep this convention for new prompts; don't reintroduce single-brace substitution.
+
+### `tests/prompts.test.ts` — the renderer lives in the test file, not in a library
+
+There is no `src/` in this repo. The template tokenizer/renderer (`parseTemplate`/`renderTemplate`, implementing the `{{name}}` semantics above) is defined directly inside `tests/prompts.test.ts`, the same way `repo/tests/test_prompts.py` implements its own rendering inline rather than importing a shared library. For every agent declared in `registry.yaml` it checks, in order:
+1. `prompt.yaml` has the required fields (`id`, `version`, `input_variables`, non-empty `template`).
+2. The template's `{{name}}` tags are syntactically valid — a malformed tag (e.g. a stray space breaking the identifier) fails this check.
+3. `input_variables` matches the set of names actually used in the template exactly (no undeclared, no unused).
+4. Every case in `prompt.tests.yaml` renders the template and contains every string listed in `expect_contains`.
+
+`expect_contains` failures report exactly which substituted or static text is missing from the rendered output — usually enough to diagnose without re-reading the whole render.
+
+## TypeScript gotchas
+
+- `tsconfig.json` sets `exactOptionalPropertyTypes: true`. An optional field (`foo?: string`) may be *omitted* from an object literal but may not be explicitly set to `undefined` — build such objects with `...(value !== undefined ? { key: value } : {})` rather than `{ key: value }` when `value` might be `undefined`.
+- `tsc` (via `npm run typecheck`) only type-checks (`noEmit: true`). There is no build step in this repo — `tests/` is the only TypeScript, and it runs directly through Vitest's on-the-fly transpilation.

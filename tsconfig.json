@@ -12,12 +12,6 @@
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
 
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "outDir": "dist",
-    "rootDir": ".",
-
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -26,6 +20,6 @@
 
     "noEmit": true
   },
-  "include": ["src", "examples", "tests"],
-  "exclude": ["node_modules", "dist", "repo"]
+  "include": ["tests"],
+  "exclude": ["node_modules", "repo"]
 }
