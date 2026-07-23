@@ -109,11 +109,12 @@ const registry = loadYaml<PromptRegistry>(join(PROMPTS_DIR, 'registry.yaml'));
 
 const agents = Object.entries(registry.agents).map(([agentId, meta]) => {
   const promptPath = join(PROMPTS_DIR, meta.path);
+  const agentDir = dirname(dirname(promptPath));
   return {
     agentId,
     promptPath,
     testPath: join(dirname(promptPath), 'prompt.tests.yaml'),
-    readmePath: join(PROMPTS_DIR, agentId, 'README.md'),
+    readmePath: join(agentDir, 'README.md'),
   };
 });
 

@@ -33,6 +33,9 @@ Mensagem em texto livre, em português, dirigida diretamente ao cliente, contend
 
 ## Changelog
 
+### v1.0.1 (2026-07-23)
+- Adiciona instrução para encerrar a mensagem perguntando se o cliente precisa de mais alguma ajuda
+
 ### v1.0.0 (2026-07-23)
 - Implementação inicial do agente
 - Explicação de status Open Delivery em linguagem simples para o cliente

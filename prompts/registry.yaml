@@ -1,12 +1,12 @@
 agents:
   agent-atendimento-open-delivery:
     description: "Agente de atendimento ao cliente sobre status de pedidos via Open Delivery"
-    current_version: "1.0.0"
-    path: "agent-atendimento-open-delivery/v1.0.0/prompt.yaml"
+    current_version: "1.0.1"
+    path: "open-delivery/agent-atendimento-open-delivery/v1.0.1/prompt.yaml"
     model: gpt-5-nano
 
   agent-triagem-bugs-frontend:
     description: "Agente N3 de triagem de bugs de Front-end/UI-UX com saída estruturada em JSON"
     current_version: "1.0.0"
-    path: "agent-triagem-bugs-frontend/v1.0.0/prompt.yaml"
+    path: "frontendly/agent-triagem-bugs-frontend/v1.0.0/prompt.yaml"
     model: gpt-5-nano

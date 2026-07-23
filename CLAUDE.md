@@ -33,14 +33,15 @@ yarn format                    # biome format --write .
 ```
 prompts/
 ├── registry.yaml                    # index: agent id -> description, current_version, path, model
-└── <agent-id>/
-    ├── README.md                    # usage, input variables (required/optional), where it's used, output format, changelog
-    └── v<semver>/
-        ├── prompt.yaml               # _type, id, version, input_variables[], template
-        └── prompt.tests.yaml         # cases: [{ name, inputs, expect_contains }]
+└── <project>/
+    └── <agent-id>/
+        ├── README.md                    # usage, input variables (required/optional), where it's used, output format, changelog
+        └── v<semver>/
+            ├── prompt.yaml               # _type, id, version, input_variables[], template
+            └── prompt.tests.yaml         # cases: [{ name, inputs, expect_contains }]
 ```
 
-A new prompt version is a new `v<semver>/` folder — never edit a shipped version's `prompt.yaml` in place — plus bumping `current_version`/`path` for that agent in `registry.yaml`. Every agent needs a `prompt.yaml`, a `prompt.tests.yaml` with at least one case, and a `README.md`, or `tests/prompts.test.ts` fails on that agent.
+`<project>` groups agents that belong to the same product/system (e.g. `open-delivery`, `frontendly`) — it's one folder level, not reflected in `registry.yaml`'s schema beyond being part of each agent's `path`. A new prompt version is a new `v<semver>/` folder — never edit a shipped version's `prompt.yaml` in place — plus bumping `current_version`/`path` for that agent in `registry.yaml`. Every agent needs a `prompt.yaml`, a `prompt.tests.yaml` with at least one case, and a `README.md`, or `tests/prompts.test.ts` fails on that agent.
 
 ### Placeholder syntax: `{{name}}`, not single-brace
 
