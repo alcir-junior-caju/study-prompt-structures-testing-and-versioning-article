@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-This repo is example/support material for the article "Estrutura, Versionamento e Testes para Prompts": a structure for managing and versioning LLM prompts (`prompts/`), plus a Vitest suite that statically validates it — no LLM calls, no application code. `prompts/` (data) and `tests/prompts.test.ts` (validation) are the whole deliverable.
+This repo is example/support material for the article "Estrutura, Versionamento e Testes para Prompts": a structure for managing and versioning LLM prompts (`prompts/`), plus a Vitest suite that statically validates it — no LLM calls, no application code. `prompts/` (data) and `tests/prompts.test.ts` (validation) are the core deliverable; `scripts/export-prompt.js` is a small dev convenience on top (see Commands) and isn't itself validated by anything.
 
 ## Commands
 
@@ -22,7 +22,12 @@ yarn typecheck                 # tsc --noEmit
 yarn lint                      # biome check .
 yarn lint:fix                  # biome check --write .
 yarn format                    # biome format --write .
+
+yarn export-prompt <agent-id>  # write that agent's current version as exports/<agent-id>.md
+yarn export-prompt              # no id given: interactive picker (@clack/prompts), needs a real TTY
 ```
+
+`export-prompt` reads `current_version` from `registry.yaml` and dumps the raw template (plus id/version/model/input_variables) to `exports/`, which is gitignored — a throwaway snapshot for pasting into a doc or chat UI, not a versioned artifact.
 
 `.yarnrc.yml` sets `nodeLinker: node-modules` (not Yarn's default Plug'n'Play) so `node_modules/` stays a normal directory — chosen deliberately to keep Vitest/Biome/tsc behaving exactly as before, with no PnP-specific editor SDK setup required.
 
