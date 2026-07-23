@@ -78,7 +78,7 @@ function parseTemplate(template: string): TemplateToken[] {
 
     const name = (match[1] ?? '').trim();
     if (!VALID_FIELD_NAME_RE.test(name)) {
-      throw new Error(`malformed placeholder '${match[0]}' at offset ${match.index}`);
+      throw new Error(`placeholder malformado '${match[0]}' no offset ${match.index}`);
     }
     tokens.push({ type: 'field', name });
 
@@ -98,7 +98,7 @@ function renderTemplate(template: string, vars: Record<string, string>): string 
       if (token.type === 'text') return token.value;
       const value = vars[token.name];
       if (value === undefined) {
-        throw new Error(`missing value for template variable '${token.name}'`);
+        throw new Error(`valor ausente para a variável de template '${token.name}'`);
       }
       return value;
     })
@@ -118,28 +118,28 @@ const agents = Object.entries(registry.agents).map(([agentId, meta]) => {
 });
 
 describe('prompts/registry.yaml', () => {
-  it('declares at least one agent', () => {
+  it('declara pelo menos um agente', () => {
     expect(registry.agents).toBeDefined();
     expect(Object.keys(registry.agents).length).toBeGreaterThan(0);
   });
 
-  it('points every agent at a prompt.yaml that exists on disk', () => {
+  it('aponta cada agente para um prompt.yaml que existe em disco', () => {
     for (const { agentId, promptPath } of agents) {
       const exists = statSync(promptPath, { throwIfNoEntry: false }) !== undefined;
-      expect(exists, `${agentId}: expected prompt.yaml at ${promptPath}`).toBe(true);
+      if (!exists) throw new Error(`${agentId}: esperava prompt.yaml em ${promptPath}`);
     }
   });
 
-  it('gives every agent a README.md', () => {
+  it('dá um README.md para cada agente', () => {
     for (const { agentId, readmePath } of agents) {
       const exists = statSync(readmePath, { throwIfNoEntry: false }) !== undefined;
-      expect(exists, `${agentId}: expected README at ${readmePath}`).toBe(true);
+      if (!exists) throw new Error(`${agentId}: esperava README em ${readmePath}`);
     }
   });
 });
 
-describe('YAML syntax', () => {
-  it('parses every *.yaml file under prompts/ without error', () => {
+describe('sintaxe YAML', () => {
+  it('faz parse de todo *.yaml em prompts/ sem erro', () => {
     const errors: string[] = [];
     for (const file of findYamlFiles(PROMPTS_DIR)) {
       try {
@@ -148,26 +148,31 @@ describe('YAML syntax', () => {
         errors.push(`${relative(PROMPTS_DIR, file)}: ${(error as Error).message}`);
       }
     }
-    expect(errors, errors.join('\n')).toHaveLength(0);
+    if (errors.length > 0) throw new Error(errors.join('\n'));
   });
 });
 
 for (const { agentId, promptPath, testPath } of agents) {
   describe(agentId, () => {
-    const prompt = loadYaml<PromptDefinition>(promptPath);
+    let prompt: PromptDefinition;
+    try {
+      prompt = loadYaml<PromptDefinition>(promptPath);
+    } catch (error) {
+      throw new Error(`${agentId}: ${(error as Error).message}`);
+    }
 
-    it('has the required structural fields', () => {
+    it('tem os campos estruturais obrigatórios', () => {
       expect(prompt.id).toBe(agentId);
       expect(prompt.version).toBeTruthy();
       expect(Array.isArray(prompt.input_variables)).toBe(true);
       expect(prompt.template.trim().length).toBeGreaterThan(0);
     });
 
-    it('has syntactically valid {{placeholder}} tags', () => {
+    it('tem tags {{placeholder}} sintaticamente válidas', () => {
       expect(() => parseTemplate(prompt.template)).not.toThrow();
     });
 
-    it('uses exactly its declared input_variables in the template, no more, no less', () => {
+    it('usa exatamente as input_variables declaradas no template, nem mais nem menos', () => {
       const declared = new Set(prompt.input_variables);
       const used = new Set(
         parseTemplate(prompt.template)
@@ -178,33 +183,41 @@ for (const { agentId, promptPath, testPath } of agents) {
       );
 
       const undeclared = [...used].filter((name) => !declared.has(name));
-      expect(
-        undeclared,
-        `undeclared variables used in template: ${undeclared.join(', ')}`,
-      ).toHaveLength(0);
+      if (undeclared.length > 0) {
+        throw new Error(`variáveis não declaradas usadas no template: ${undeclared.join(', ')}`);
+      }
 
       const unused = [...declared].filter((name) => !used.has(name));
-      expect(unused, `declared but unused variables: ${unused.join(', ')}`).toHaveLength(0);
+      if (unused.length > 0) {
+        throw new Error(`variáveis declaradas mas não usadas: ${unused.join(', ')}`);
+      }
     });
 
-    it('has at least one test case, and every case renders with the expected substrings', () => {
-      const testFile = loadYaml<PromptTestFile>(testPath);
+    it('tem pelo menos um caso de teste, e cada caso renderiza com as substrings esperadas', () => {
+      let testFile: PromptTestFile;
+      try {
+        testFile = loadYaml<PromptTestFile>(testPath);
+      } catch (error) {
+        throw new Error(`${agentId}: ${(error as Error).message}`);
+      }
       expect(testFile.cases.length).toBeGreaterThan(0);
 
       for (const testCase of testFile.cases) {
         const missingInputs = prompt.input_variables.filter((name) => !(name in testCase.inputs));
-        expect(
-          missingInputs,
-          `case '${testCase.name}' is missing inputs: ${missingInputs.join(', ')}`,
-        ).toHaveLength(0);
+        if (missingInputs.length > 0) {
+          throw new Error(
+            `caso '${testCase.name}' está sem os inputs: ${missingInputs.join(', ')}`,
+          );
+        }
 
         const rendered = renderTemplate(prompt.template, testCase.inputs);
 
         const missingTexts = testCase.expect_contains.filter((text) => !rendered.includes(text));
-        expect(
-          missingTexts,
-          `case '${testCase.name}' rendered output is missing: ${JSON.stringify(missingTexts)}`,
-        ).toHaveLength(0);
+        if (missingTexts.length > 0) {
+          throw new Error(
+            `caso '${testCase.name}' não tem no output renderizado: ${JSON.stringify(missingTexts)}`,
+          );
+        }
       }
     });
   });
