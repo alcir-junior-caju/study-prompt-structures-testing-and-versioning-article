@@ -15,7 +15,6 @@ yarn install                 # install deps (fetches the pinned Yarn 4.x itself 
 
 yarn test                     # validate prompts/ once (registry, YAML syntax, templates, test cases)
 yarn test:watch                # Vitest watch mode
-yarn test:coverage             # Vitest + v8 coverage report
 yarn vitest run tests/prompts.test.ts -t "agent-code-reviewer"   # run one agent's checks by name
 
 yarn typecheck                 # tsc --noEmit
@@ -61,6 +60,8 @@ There is no `src/` in this repo. The template tokenizer/renderer (`parseTemplate
 4. Every case in `prompt.tests.yaml` renders the template and contains every string listed in `expect_contains`.
 
 `expect_contains` failures report exactly which substituted or static text is missing from the rendered output — usually enough to diagnose without re-reading the whole render.
+
+There is no `yarn test:coverage` script and no `@vitest/coverage-v8` dependency: `@vitest/coverage-v8` never instruments the spec file that is actually running (only modules it imports), so a coverage report over `tests/prompts.test.ts` — where the renderer under test lives — always comes back as 0/0, regardless of config. Getting real coverage numbers would require moving `parseTemplate`/`renderTemplate` out into an imported module, which the "no `src/`" decision above deliberately avoids.
 
 ## TypeScript gotchas
 

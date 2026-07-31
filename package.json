@@ -11,7 +11,6 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
     "export-prompt": "node scripts/export-prompt.js",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -22,7 +21,6 @@
     "@biomejs/biome": "^2.5.5",
     "@clack/prompts": "^1.7.0",
     "@types/node": "^26.1.1",
-    "@vitest/coverage-v8": "^4.1.10",
     "typescript": "^5.9.3",
     "vitest": "^4.1.10",
     "yaml": "^2.9.0"

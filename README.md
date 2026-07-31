@@ -40,7 +40,6 @@ corepack enable              # uma vez por máquina, se ainda não estiver habil
 yarn install                 # instala as deps (usa a versão do Yarn fixada em package.json)
 yarn test                    # valida prompts/ (registry, sintaxe YAML, templates, casos de teste)
 yarn test:watch              # Vitest em modo watch
-yarn test:coverage           # Vitest + relatório de cobertura v8
 yarn vitest run tests/prompts.test.ts -t "agent-code-reviewer"   # roda os checks de um agente específico, por nome
 yarn typecheck                # tsc --noEmit
 yarn lint                     # biome check .
